@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+downloads/
+cookies.txt
+*.part
+*.ytdl
+.pot-provider.pid
+.pot-provider.log

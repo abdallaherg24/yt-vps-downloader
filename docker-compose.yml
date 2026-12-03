@@ -1,0 +1,40 @@
+name: yt-vps-downloader
+
+services:
+  bgutil-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:${BGUTIL_VERSION:-latest}
+    container_name: bgutil-provider
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:4416:4416"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:4416/ping',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    build:
+      context: .
+      args:
+        BGUTIL_VERSION: "${BGUTIL_VERSION:-}"
+    image: yt-vps-downloader:latest
+    profiles: ["cli"]
+    depends_on:
+      bgutil-provider:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      BGUTIL_BASE_URL: http://bgutil-provider:4416
+      DOWNLOAD_DIR: /app/downloads
+      HOME: /tmp
+    user: "${PUID:-1000}:${PGID:-1000}"
+    shm_size: "64m"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./downloads:/app/downloads
